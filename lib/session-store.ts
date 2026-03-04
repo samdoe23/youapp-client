@@ -10,3 +10,7 @@ export const $session = persistentAtom<string | undefined>(
     decode: JSON.parse,
   },
 );
+
+export function clearSession() {
+  $session.set(undefined);
+}

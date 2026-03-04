@@ -13,7 +13,7 @@ export default function ChatForm({
   className,
   ...props
 }: ComponentProps<"form">) {
-  const sess = useStore($session);
+  const token = useStore($session);
   const chat = useStore($chat);
   const { register, handleSubmit } = useForm<{ message: string }>();
 
@@ -26,7 +26,7 @@ export default function ChatForm({
             method: "post",
             headers: {
               "content-type": "application/json",
-              "x-access-token": sess!,
+              "x-access-token": token!,
             },
             body: JSON.stringify({
               to: chat.recepientId,
