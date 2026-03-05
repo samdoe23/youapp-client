@@ -20,21 +20,17 @@ export default function ChatForm({
   return (
     <form
       onSubmit={handleSubmit(async (f) => {
-        const res = await fetch(
-          new URL("sendMessage", process.env.NEXT_PUBLIC_API_URL!),
-          {
-            method: "post",
-            headers: {
-              "content-type": "application/json",
-              "x-access-token": token!,
-            },
-            body: JSON.stringify({
-              to: chat.recepientId,
-              content: f.message,
-            }),
+        await fetch(new URL("sendMessage", process.env.NEXT_PUBLIC_API_URL!), {
+          method: "post",
+          headers: {
+            "content-type": "application/json",
+            "x-access-token": token!,
           },
-        );
-        console.log(res);
+          body: JSON.stringify({
+            to: chat.recepientId,
+            content: f.message,
+          }),
+        });
       })}
       className={cn(className, "space-y-2")}
       {...props}
