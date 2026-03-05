@@ -1,13 +1,23 @@
 "use client";
 
 import AuthGuard from "@/components/auth-guard";
-import { Button } from "@/components/ui/button";
-import { $session, clearSession } from "@/lib/session-store";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { $session, $username, clearSession } from "@/lib/session-store";
 import { useStore } from "@nanostores/react";
-import { Hexagon, LogOut } from "lucide-react";
+import { Hexagon, LogOut, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
+import * as jose from "jose";
+import ClientOnly from "@/app/(authenticated)/components/client-only";
 
 export default function AuthenticatedLayout({
   children,
@@ -16,6 +26,17 @@ export default function AuthenticatedLayout({
 }) {
   const router = useRouter();
   const session = useStore($session);
+  const username = useStore($username);
+
+  useEffect(() => {
+    if (session && !username) {
+      const { sub } = jose.decodeJwt(session);
+      fetch(new URL(`getUsername/${sub}`, process.env.NEXT_PUBLIC_API_URL!))
+        .then((res) => res.text())
+        .then((name) => $username.set(name))
+        .catch(() => {});
+    }
+  }, [session, username]);
 
   const handleLogout = () => {
     clearSession();
@@ -23,21 +44,38 @@ export default function AuthenticatedLayout({
   };
 
   return (
-    <AuthGuard>
-      <div className="flex min-h-screen flex-col">
-        <nav className="flex items-center justify-between border-b px-4 py-2">
-          <Link href="/">
-            <Hexagon />
-          </Link>
-          {session && (
-            <Button onClick={handleLogout} variant="destructive">
-              <LogOut className="h-4 w-4" />
-              Logout
-            </Button>
-          )}
-        </nav>
-        <main className="flex-1">{children}</main>
-      </div>
-    </AuthGuard>
+    <ClientOnly>
+      <AuthGuard>
+        <div className="flex min-h-screen flex-col">
+          <nav className="flex items-center justify-between border-b px-4 py-2">
+            <Link href="/">
+              <Hexagon />
+            </Link>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Avatar className="cursor-pointer">
+                  <AvatarFallback>
+                    <User className="h-5 w-5" />
+                  </AvatarFallback>
+                </Avatar>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {username && (
+                  <>
+                    <DropdownMenuLabel>{username}</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                <DropdownMenuItem onClick={handleLogout}>
+                  <LogOut />
+                  Logout
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </nav>
+          <main className="flex-1">{children}</main>
+        </div>
+      </AuthGuard>
+    </ClientOnly>
   );
 }

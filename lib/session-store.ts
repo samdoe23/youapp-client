@@ -11,6 +11,12 @@ export const $session = persistentAtom<string | undefined>(
   },
 );
 
+export const $username = persistentAtom<string | null>("username", null, {
+  encode: JSON.stringify,
+  decode: JSON.parse,
+});
+
 export function clearSession() {
   $session.set(undefined);
+  $username.set(null);
 }
