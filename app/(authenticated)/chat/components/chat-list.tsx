@@ -56,7 +56,9 @@ export default function ChatList({
         <Button
           key={Math.random()}
           asChild
-          variant="ghost"
+          variant={
+            chat.recepientId === r.participants[0].id ? "default" : "ghost"
+          }
           className="justify-start"
           onClick={() => {
             initChat(r.participants[0].id);
