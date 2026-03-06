@@ -1,52 +1,84 @@
 "use client";
 
-import { getUsername } from "@/lib/api";
+import Message from "@/app/(authenticated)/chat/components/message";
+import { getUsername, viewMessages } from "@/lib/api";
 import { $chat } from "@/lib/chat-store";
 import { useStore } from "@nanostores/react";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 
 export default function ChatMessages() {
   const ctx = useStore($chat);
   let usernameMap: Record<string, string> = {};
   const [messages, setMessages] = useState<ReactNode[]>([]);
+  const mainDiv = useRef<HTMLDivElement>(null);
 
-  const updateUsernameMap = async () => {
+  const updateUsernameMap = async (userId: string) => {
     if (!ctx.ready) return;
-    const lastMessageUserId = ctx.messages[ctx.messages.length - 1].by;
-    if (usernameMap[lastMessageUserId] !== undefined) return;
-    const lastMessageUsername = await getUsername(lastMessageUserId);
-    usernameMap[lastMessageUserId] = lastMessageUsername;
+    if (usernameMap[userId] !== undefined) return;
+    const lastMessageUsername = await getUsername(userId);
+    usernameMap[userId] = lastMessageUsername;
+  };
+
+  const fetchUsernames = async (userIds: string[]) => {
+    for (const id of userIds) await updateUsernameMap(id);
+  };
+
+  const scrollToBottom = () => {
+    if (mainDiv.current === null) return;
+    const d = mainDiv.current!;
+    d.scrollTop = d.scrollHeight;
   };
 
   useEffect(() => {
     (async () => {
       if (!ctx.ready) return;
-      await updateUsernameMap();
+
       const lastMessage = ctx.messages[ctx.messages.length - 1];
+
+      await fetchUsernames([lastMessage.by]);
 
       setMessages([
         ...messages,
-        <span key={Math.random()}>
-          <span className="text-muted-foreground">
-            {usernameMap[lastMessage.by]}
-          </span>
-          : {lastMessage.message}
-        </span>,
+        <Message key={Math.random()} by={usernameMap[lastMessage.by]}>
+          {lastMessage.message}
+        </Message>,
       ]);
     })();
   }, [ctx.messages]);
 
   useEffect(() => {
-    setMessages([]);
-    if (ctx.ready)
+    (async () => {
+      setMessages([]);
+
+      if (!ctx.ready) return;
+
+      const oldMessages = (await viewMessages(ctx.recepientId)) ?? [];
+
+      await fetchUsernames(oldMessages.map((m) => m.by));
+
       setMessages([
+        oldMessages?.map((m) => (
+          <Message key={Math.random()} by={usernameMap[m.by]}>
+            {m.content}
+          </Message>
+        )),
         <span className="text-muted-foreground" key={Math.random()}>
           connected
         </span>,
       ]);
+    })();
   }, [ctx.recepientId, ctx.ready]);
 
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
   return (
-    <div className="flex h-72 flex-col rounded border p-2">{messages}</div>
+    <div
+      ref={mainDiv}
+      className="flex h-72 flex-col overflow-y-scroll rounded border p-2"
+    >
+      {messages}
+    </div>
   );
 }

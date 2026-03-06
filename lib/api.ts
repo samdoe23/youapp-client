@@ -1,3 +1,5 @@
+import { $session } from "@/lib/session-store";
+
 export async function getUsername(id: string) {
   const res = await fetch(
     new URL(`getUsername/${id}`, process.env.NEXT_PUBLIC_API_URL!),
@@ -12,4 +14,22 @@ export async function getId(username: string) {
   );
   const id = await res.text();
   return id;
+}
+
+export async function viewMessages(
+  from: string,
+): Promise<{ by: string; content: string }[] | undefined> {
+  const sess = $session.get();
+  if (sess === undefined) return;
+
+  const res = await fetch(
+    new URL(`viewMessages/${from}`, process.env.NEXT_PUBLIC_API_URL!),
+    {
+      headers: { "x-access-token": sess },
+    },
+  );
+
+  const json = await res.json();
+
+  return json;
 }
