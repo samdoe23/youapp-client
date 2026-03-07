@@ -55,7 +55,7 @@ export default function RegisterForm({
 
       const token = await res.text();
       $session.set(token);
-      router.back();
+      router.replace("/");
     } catch {
       setError("An error occurred. Please try again.");
       return;
