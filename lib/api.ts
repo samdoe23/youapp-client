@@ -12,6 +12,7 @@ export async function getId(username: string) {
   const res = await fetch(
     new URL(`getId/${username}`, process.env.NEXT_PUBLIC_API_URL!),
   );
+  if (!res.ok) throw res.status;
   const id = await res.text();
   return id;
 }

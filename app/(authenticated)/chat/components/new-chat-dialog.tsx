@@ -11,15 +11,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getId } from "@/lib/api";
 import { initChat } from "@/lib/chat-store";
+import { ea } from "@/lib/go-err";
 import { ReactNode, useState } from "react";
 import { useForm } from "react-hook-form";
 
 type FormFields = { username: string };
 export default function NewChatDialog({ children }: { children: ReactNode }) {
   const { register, handleSubmit } = useForm<FormFields>();
+  const [error, setError] = useState<ReactNode>();
   const submitHandler = async ({ username }: FormFields) => {
-    const id = await getId(username);
-    await initChat(id);
+    var [id, err] = await ea(() => getId(username));
+    if (err !== undefined) {
+      if (err === 404) setError("user not found");
+      else throw err;
+    }
+    await initChat(id!);
     setOpen(false);
   };
   const [open, setOpen] = useState(false);
@@ -35,6 +41,9 @@ export default function NewChatDialog({ children }: { children: ReactNode }) {
         >
           <Label htmlFor="username">Recepient username</Label>
           <Input placeholder="Enter username" {...register("username")} />
+          {error !== undefined && (
+            <span className="text-sm text-destructive">{error}</span>
+          )}
           <Button>Start chat</Button>
         </form>
       </DialogContent>
