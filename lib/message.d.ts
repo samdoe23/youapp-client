@@ -1,4 +1,5 @@
 class Message {
-  message: string;
+  content: string;
   by: string;
+  timestamp: string;
 }

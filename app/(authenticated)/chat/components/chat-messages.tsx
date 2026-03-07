@@ -31,7 +31,7 @@ export default function ChatMessages() {
 
   useEffect(() => {
     (async () => {
-      if (!ctx.ready) return;
+      if (!ctx.ready || ctx.messages.length < 1) return;
 
       const lastMessage = ctx.messages[ctx.messages.length - 1];
 
@@ -39,8 +39,12 @@ export default function ChatMessages() {
 
       setMessages([
         ...messages,
-        <Message key={Math.random()} by={usernameMap[lastMessage.by]}>
-          {lastMessage.message}
+        <Message
+          key={Math.random()}
+          by={usernameMap[lastMessage.by]}
+          timestamp={lastMessage.timestamp}
+        >
+          {lastMessage.content}
         </Message>,
       ]);
     })();
@@ -58,7 +62,11 @@ export default function ChatMessages() {
 
       setMessages([
         oldMessages?.map((m) => (
-          <Message key={Math.random()} by={usernameMap[m.by]}>
+          <Message
+            key={Math.random()}
+            by={usernameMap[m.by]}
+            timestamp={m.timestamp}
+          >
             {m.content}
           </Message>
         )),

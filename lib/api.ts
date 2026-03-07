@@ -18,7 +18,7 @@ export async function getId(username: string) {
 
 export async function viewMessages(
   from: string,
-): Promise<{ by: string; content: string }[] | undefined> {
+): Promise<Message[] | undefined> {
   const sess = $session.get();
   if (sess === undefined) return;
 

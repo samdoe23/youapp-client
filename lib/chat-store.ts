@@ -16,27 +16,27 @@ export const $chat = map<Context>();
 export async function initChat(recepientId: string) {
   const session = $session.get();
   if (session === undefined) return;
-
-  $chat.setKey("recepientId", recepientId);
-  $chat.setKey(
-    "socket",
-    io(process.env.NEXT_PUBLIC_API_URL, {
-      extraHeaders: {
-        "x-access-token": session,
-      },
-    }),
-  );
-
-  const ack: boolean = await $chat
-    .get()
-    .socket.emitWithAck("messages", { from: recepientId });
+  const socket = io(process.env.NEXT_PUBLIC_API_URL, {
+    extraHeaders: {
+      "x-access-token": session,
+    },
+  });
+  const ack: boolean = await socket.emitWithAck("messages", {
+    from: recepientId,
+  });
 
   if (ack === false) {
     return;
   }
 
-  $chat.setKey("ready", true);
+  $chat.set({
+    recepientId,
+    socket,
+    ready: true,
+    messages: [],
+  });
+
   $chat.get().socket.on("messages", (msg: Message) => {
-    $chat.setKey("messages", [...($chat.get().messages ?? []), msg]);
+    $chat.setKey("messages", [...$chat.get().messages, msg]);
   });
 }
