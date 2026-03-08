@@ -3,6 +3,7 @@
 import { $session } from "@/lib/session-store";
 import { map } from "nanostores";
 import { io, Socket } from "socket.io-client";
+import { joinURL } from "ufo";
 
 type Context = {
   recepientId: string;
@@ -16,7 +17,12 @@ export const $chat = map<Context>();
 export async function initChat(recepientId: string) {
   const session = $session.get();
   if (session === undefined) return;
-  const socket = io(process.env.NEXT_PUBLIC_API_URL, {
+
+  const socketUrl = new URL(
+    joinURL(process.env.NEXT_PUBLIC_API_URL!, "socket.io"),
+  );
+  const socket = io(socketUrl.origin, {
+    path: socketUrl.pathname,
     extraHeaders: {
       "x-access-token": session,
     },
