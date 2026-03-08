@@ -45,9 +45,7 @@ export default function RegisterForm({
       setLoading(false);
     } else {
       $session.set(jwt);
-      setTimeout(() => {
-        router.replace("/");
-      }, 100);
+      router.replace("/");
     }
   };
 

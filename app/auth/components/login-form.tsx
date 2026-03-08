@@ -47,9 +47,7 @@ export default function LoginForm({
       setLoading(false);
     } else {
       $session.set(jwt!);
-      setTimeout(() => {
-        router.replace("/");
-      }, 100);
+      router.replace("/");
     }
   };
 
