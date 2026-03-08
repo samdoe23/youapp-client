@@ -29,6 +29,15 @@ export default function AuthenticatedLayout({
   const session = useStore($session);
   const username = useStore($username);
 
+  // validate token
+  useEffect(() => {
+    (async () => {
+      var { response } = await api.GET("/validateToken");
+      if (response.status !== 200) logout();
+    })();
+  }, []);
+
+  // update username
   useEffect(() => {
     (async () => {
       if (session && !username) {
@@ -43,7 +52,7 @@ export default function AuthenticatedLayout({
     })();
   }, [session, username]);
 
-  const handleLogout = () => {
+  const logout = () => {
     clearSession();
     router.push("/auth");
   };
@@ -71,7 +80,7 @@ export default function AuthenticatedLayout({
                     <DropdownMenuSeparator />
                   </>
                 )}
-                <DropdownMenuItem onClick={handleLogout}>
+                <DropdownMenuItem onClick={logout}>
                   <LogOut />
                   Logout
                 </DropdownMenuItem>
