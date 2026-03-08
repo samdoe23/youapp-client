@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { ReactNode, useEffect } from "react";
 import * as jose from "jose";
 import ClientOnly from "@/app/(authenticated)/components/client-only";
+import { api } from "@/lib/api";
 
 export default function AuthenticatedLayout({
   children,
@@ -29,13 +30,17 @@ export default function AuthenticatedLayout({
   const username = useStore($username);
 
   useEffect(() => {
-    if (session && !username) {
-      const { sub } = jose.decodeJwt(session);
-      fetch(new URL(`getUsername/${sub}`, process.env.NEXT_PUBLIC_API_URL!))
-        .then((res) => res.text())
-        .then((name) => $username.set(name))
-        .catch(() => {});
-    }
+    (async () => {
+      if (session && !username) {
+        const { sub } = jose.decodeJwt(session);
+        var { data, error } = await api.GET("/getUsername/{id}", {
+          params: { path: { id: sub! } },
+          parseAs: "text",
+        });
+        if (error !== undefined) throw error;
+        $username.set(data!);
+      }
+    })();
   }, [session, username]);
 
   const handleLogout = () => {

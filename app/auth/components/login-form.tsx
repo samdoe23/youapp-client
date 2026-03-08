@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { api } from "@/lib/api";
 import { $session } from "@/lib/session-store";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -26,40 +27,29 @@ export default function LoginForm({
   const onSubmit = async (data: LoginFormData) => {
     setLoading(true);
     setError(null);
-    try {
-      const isEmail = data.identifier.includes("@");
-      const body: { password: string; username?: string; email?: string } = {
-        password: data.password,
-      };
-      if (isEmail) {
-        body.email = data.identifier;
-      } else {
-        body.username = data.identifier;
-      }
 
-      const res = await fetch(
-        new URL("login", process.env.NEXT_PUBLIC_API_URL!),
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        },
-      );
+    const isEmail = data.identifier.includes("@");
+    const body: { password: string; username?: string; email?: string } = {
+      password: data.password,
+    };
+    if (isEmail) {
+      body.email = data.identifier;
+    } else {
+      body.username = data.identifier;
+    }
 
-      if (!res.ok) {
-        const err = await res.json();
-        setError(err.message || "Login failed");
-        return;
-      }
-
-      const token = await res.text();
-      $session.set(token);
-      router.replace("/");
-    } catch {
-      setError("An error occurred. Please try again.");
-      return;
-    } finally {
+    var { data: jwt, error } = await api.POST("/login", {
+      body,
+      parseAs: "text",
+    });
+    if (error !== undefined) {
+      setError(error.message.toString() || "login failed");
       setLoading(false);
+    } else {
+      $session.set(jwt!);
+      setTimeout(() => {
+        router.replace("/");
+      }, 100);
     }
   };
 

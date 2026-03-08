@@ -5,18 +5,14 @@ import { persistentAtom } from "@nanostores/persistent";
 export const $session = persistentAtom<string | undefined>(
   "session",
   undefined,
-  {
-    encode: JSON.stringify,
-    decode: JSON.parse,
-  },
 );
 
-export const $username = persistentAtom<string | null>("username", null, {
-  encode: JSON.stringify,
-  decode: JSON.parse,
-});
+export const $username = persistentAtom<string | undefined>(
+  "username",
+  undefined,
+);
 
 export function clearSession() {
   $session.set(undefined);
-  $username.set(null);
+  $username.set(undefined);
 }

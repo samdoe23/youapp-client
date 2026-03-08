@@ -9,9 +9,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getId } from "@/lib/api";
+import { api } from "@/lib/api";
 import { initChat } from "@/lib/chat-store";
-import { ea } from "@/lib/go-err";
 import { ReactNode, useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -20,12 +19,15 @@ export default function NewChatDialog({ children }: { children: ReactNode }) {
   const { register, handleSubmit } = useForm<FormFields>();
   const [error, setError] = useState<ReactNode>();
   const submitHandler = async ({ username }: FormFields) => {
-    var [id, err] = await ea(() => getId(username));
-    if (err !== undefined) {
-      if (err === 404) setError("user not found");
-      else throw err;
+    var { data, error, response } = await api.GET("/getId/{username}", {
+      params: { path: { username } },
+      parseAs: "text",
+    });
+    if (error !== undefined) {
+      if (response.status === 404) setError("user not found");
+      else throw error;
     }
-    await initChat(id!);
+    await initChat(data!);
     setOpen(false);
   };
   const [open, setOpen] = useState(false);

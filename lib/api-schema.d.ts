@@ -170,8 +170,8 @@ export interface components {
     schemas: {
         ErrorResponseDto: {
             statusCode: number;
-            message: string[];
-            error: string;
+            message: string | string[];
+            error?: string;
         };
         ProfileDto: {
             name: string;
@@ -381,12 +381,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description JWT session */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": string;
+                    "text/plain": string;
                 };
             };
             400: {
@@ -420,12 +421,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description JWT session */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": string;
+                    "text/plain": string;
                 };
             };
             400: {

@@ -1,7 +1,7 @@
 "use client";
 
 import Message from "@/app/(authenticated)/chat/components/message";
-import { getUsername, viewMessages } from "@/lib/api";
+import { api } from "@/lib/api";
 import { $chat } from "@/lib/chat-store";
 import { useStore } from "@nanostores/react";
 import { ReactNode, useEffect, useRef, useState } from "react";
@@ -12,11 +12,15 @@ export default function ChatMessages() {
   const [messages, setMessages] = useState<ReactNode[]>([]);
   const mainDiv = useRef<HTMLDivElement>(null);
 
-  const updateUsernameMap = async (userId: string) => {
+  const updateUsernameMap = async (id: string) => {
     if (!ctx.ready) return;
-    if (usernameMap[userId] !== undefined) return;
-    const lastMessageUsername = await getUsername(userId);
-    usernameMap[userId] = lastMessageUsername;
+    if (usernameMap[id] !== undefined) return;
+    var { data, error } = await api.GET("/getUsername/{id}", {
+      params: { path: { id } },
+      parseAs: "text",
+    });
+    if (error !== undefined) throw error;
+    usernameMap[id] = data!;
   };
 
   const fetchUsernames = async (userIds: string[]) => {
@@ -56,7 +60,13 @@ export default function ChatMessages() {
 
       if (!ctx.ready) return;
 
-      const oldMessages = (await viewMessages(ctx.recepientId)) ?? [];
+      var { data, error } = await api.GET("/viewMessages/{from}", {
+        params: { path: { from: ctx.recepientId } },
+      });
+
+      if (error !== undefined) throw error;
+
+      const oldMessages = data!;
 
       await fetchUsernames(oldMessages.map((m) => m.by));
 

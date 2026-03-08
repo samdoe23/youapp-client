@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { api } from "@/lib/api";
 import { $session } from "@/lib/session-store";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
@@ -27,40 +28,26 @@ export default function RegisterForm({
 
   const onSubmit = async (data: RegisterFormData) => {
     if (data.password !== data.confirmPassword) {
-      setError("Passwords do not match");
+      setError("passwords do not match");
       return;
     }
 
     setLoading(true);
     setError(null);
-    try {
-      const res = await fetch(
-        new URL("register", process.env.NEXT_PUBLIC_API_URL!),
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: data.username,
-            email: data.email,
-            password: data.password,
-          }),
-        },
-      );
 
-      if (!res.ok) {
-        const err = await res.json();
-        setError(err.message || "Registration failed");
-        return;
-      }
+    var { data: jwt, error } = await api.POST("/register", {
+      body: data,
+      parseAs: "text",
+    });
 
-      const token = await res.text();
-      $session.set(token);
-      router.replace("/");
-    } catch {
-      setError("An error occurred. Please try again.");
-      return;
-    } finally {
+    if (error !== undefined) {
+      setError(error.message.toString() || "registration failed");
       setLoading(false);
+    } else {
+      $session.set(jwt);
+      setTimeout(() => {
+        router.replace("/");
+      }, 100);
     }
   };
 

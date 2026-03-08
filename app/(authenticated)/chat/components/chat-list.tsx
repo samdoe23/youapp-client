@@ -2,7 +2,8 @@
 
 import NewChatDialog from "@/app/(authenticated)/chat/components/new-chat-dialog";
 import { Button } from "@/components/ui/button";
-import { getUsername } from "@/lib/api";
+import { api } from "@/lib/api";
+import { paths } from "@/lib/api-schema";
 import { $chat, initChat } from "@/lib/chat-store";
 import { $session } from "@/lib/session-store";
 import { cn } from "@/lib/utils";
@@ -10,15 +11,23 @@ import { useStore } from "@nanostores/react";
 import { Plus, User } from "lucide-react";
 import { ComponentProps, useEffect, useState } from "react";
 
-type RoomsDto = { id: string; participants: string[] };
 type Room = { id: string; participants: { id: string; username: string }[] };
 
-async function transformDto(dto: RoomsDto): Promise<Room> {
+async function transformDto(
+  dto: paths["/viewRooms"]["get"]["responses"]["200"]["content"]["application/json"][number],
+): Promise<Room> {
   const participants = await Promise.all(
-    dto.participants.map(async (p) => ({
-      id: p,
-      username: await getUsername(p),
-    })),
+    dto.participants.map(async (id) => {
+      const { data } = await api.GET("/getUsername/{id}", {
+        params: { path: { id } },
+        parseAs: "text",
+      });
+
+      return {
+        id,
+        username: data!,
+      };
+    }),
   );
 
   return { id: dto.id, participants };
@@ -35,15 +44,12 @@ export default function ChatList({
   const [rooms, setRooms] = useState<Room[]>([]);
 
   useEffect(() => {
-    fetch(new URL("viewRooms", process.env.NEXT_PUBLIC_API_URL!), {
-      headers: {
-        "content-type": "application/json",
-        "x-access-token": sess!,
-      },
-    })
-      .then((res) => res.json())
-      .then((dtos: RoomsDto[]) => Promise.all(dtos.map(transformDto)))
-      .then((rooms) => setRooms(rooms));
+    (async () => {
+      var { data, error } = await api.GET("/viewRooms");
+      if (error !== undefined) throw error;
+      const rooms = await Promise.all(data!.map(transformDto));
+      setRooms(rooms);
+    })();
   }, [chat]);
 
   return (
